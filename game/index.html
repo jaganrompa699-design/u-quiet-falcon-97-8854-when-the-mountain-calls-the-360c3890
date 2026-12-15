@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #0a0f16; }
+  body {
+    font-family: "DejaVu Sans Mono", "Consolas", monospace;
+    color: #d7e6f2; min-height: 100vh;
+    background: radial-gradient(1100px 620px at 38% -10%, #1c2f47 0%, #0a0f16 62%);
+  }
+  #wrap { width: 1280px; height: 720px; margin: 0 auto; padding: 10px 18px 6px; position: relative; }
+  header { display: flex; align-items: baseline; gap: 16px; border-bottom: 3px solid #35506e; padding-bottom: 6px; }
+  h1 { margin: 0; font-size: 28px; letter-spacing: 2px; color: #ffd97a; text-shadow: 0 2px 0 #6b4d12; white-space: nowrap; }
+  #tagline { font-size: 15px; color: #9fc3e0; white-space: nowrap; }
+  #banner {
+    display: none; margin-top: 7px; padding: 4px 12px; font-size: 15.5px; font-weight: bold; white-space: nowrap; overflow: hidden;
+    color: #10131a; background: linear-gradient(90deg, #ffd97a, #ffb84d); border-radius: 4px; letter-spacing: 1px;
+  }
+  #banner.storm { background: linear-gradient(90deg, #bfe3ff, #7fb6e8); }
+  main { display: grid; grid-template-columns: 800px 1fr; gap: 14px; margin-top: 6px; }
+  #mapbox {
+    background: #0d1622; border: 2px solid #35506e; border-radius: 8px;
+    padding: 10px 8px 6px; box-shadow: inset 0 0 60px rgba(0,0,0,.55);
+  }
+  #map { margin: 0; font-size: 19px; line-height: 1.08; letter-spacing: 6.2px; white-space: pre; }
+  #map .wall { color: #5f7d99; } #map .tree { color: #3fae6a; } #map .snow { color: #54748f; }
+  #map .deep { color: #7fa8c9; } #map .ice { color: #aee6ff; } #map .river { color: #39b6d8; }
+  #map .scree { color: #d8a35d; } #map .thorn { color: #b06ac9; } #map .fire { color: #ff9a3d; font-weight: bold; }
+  #map .gate { color: #ffd97a; font-weight: bold; } #map .rubble { color: #c96a5a; font-weight: bold; }
+  #map .door { color: #cfeeff; font-weight: bold; } #map .dark { color: #1c2a3a; }
+  #map .player { color: #ffe45e; font-weight: bold; background: #5a4710; border-radius: 3px; }
+  #map .wolf { color: #ff6b5e; font-weight: bold; } #map .goat { color: #ffb84d; font-weight: bold; }
+  #map .raven { color: #c792ff; font-weight: bold; } #map .bandit { color: #ff8fb3; font-weight: bold; }
+  #map .wraith { color: #8ff5e2; font-weight: bold; } #map .beast { color: #ff3d3d; font-weight: bold; background: #4a0d0d; }
+  #map .gear { color: #7dff9a; font-weight: bold; } #map .loot { color: #ffd97a; }
+  #map .objective { color: #fff3a6; font-weight: bold; background: #6b5510; border-radius: 3px; }
+  #map .lane { background: #5a2b16; } #map .hit { background: #7a1f1f; }
+  #legend { font-size: 12.5px; color: #9fc3e0; padding: 6px 4px 2px; line-height: 1.45; }
+  #legend b { color: #e8f4ff; }
+  aside { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .panel { background: #101c2b; border: 2px solid #35506e; border-radius: 8px; padding: 6px 11px; }
+  .panel h2 { margin: 0 0 3px; font-size: 13.5px; letter-spacing: 2px; color: #8fd0ff; }
+  #quest { font-size: 14px; line-height: 1.32; }
+  #quest .qtitle { color: #ffd97a; font-weight: bold; font-size: 16px; }
+  #quest .clue { color: #bfe3ff; }
+  #stats { font-size: 14.5px; line-height: 1.42; }
+  .bar { display: inline-block; vertical-align: middle; width: 54px; height: 11px; background: #22344a; border-radius: 3px; overflow: hidden; margin: 0 6px; }
+  .bar i { display: block; height: 100%; }
+  #hpfill { background: #e84f4f; } #stamfill { background: #57c96b; } #warmfill { background: #ff9a3d; }
+  #gear { font-size: 12.5px; line-height: 1.4; white-space: nowrap; overflow: hidden; }
+  #gear .have { color: #7dff9a; } #gear .miss { color: #5f7d99; }
+  #choice { border-color: #b8862e; background: #1d1a10; }
+  #choice h2 { color: #ffd97a; }
+  #choicebody { font-size: 13.5px; line-height: 1.38; }
+  #choicebody .key { color: #10131a; background: #ffd97a; border-radius: 3px; padding: 0 5px; font-weight: bold; }
+  #log { font-size: 12.5px; line-height: 1.36; color: #c4d9ea; }
+  #log .bad { color: #ff9a8a; } #log .good { color: #7dff9a; } #log .warn { color: #ffd97a; }
+  footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 7px; font-size: 12.5px; color: #8fb0cc; }
+  footer b { color: #e8f4ff; }
+  #end {
+    display: none; position: absolute; inset: 92px 240px auto; z-index: 5;
+    background: rgba(10, 18, 28, .97); border: 3px solid #ffd97a; border-radius: 12px;
+    padding: 26px 36px; text-align: center; box-shadow: 0 18px 60px rgba(0,0,0,.7);
+  }
+  #end h2 { margin: 0 0 8px; font-size: 40px; letter-spacing: 3px; color: #ffd97a; }
+  #end.dead h2 { color: #ff6b5e; }
+  #end .story { font-size: 17px; line-height: 1.55; color: #d7e6f2; }
+  #end .score { font-size: 19px; line-height: 1.7; color: #bfe3ff; margin-top: 10px; }
+  #end .again { margin-top: 14px; font-size: 16px; color: #7dff9a; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header>
+    <h1>WHEN THE MOUNTAIN CALLS</h1>
+    <div id="tagline">the ASCII roguelike &mdash; nine regions, one @, one quest, no way back unchanged</div>
+  </header>
+  <div id="banner"></div>
+  <main>
+    <section id="mapbox">
+      <pre id="map" aria-label="ASCII map"></pre>
+      <div id="legend"></div>
+    </section>
+    <aside>
+      <div class="panel" id="quest"></div>
+      <div class="panel" id="stats"></div>
+      <div class="panel" id="gear"></div>
+      <div class="panel" id="choice"><h2>&#9876; YOUR MOVE &mdash; READ THE INTENT</h2><div id="choicebody"></div></div>
+      <div class="panel" id="log"></div>
+    </aside>
+  </main>
+  <footer>
+    <div><b>Move</b> arrows/WASD &nbsp;<b>1</b> shove &nbsp;<b>2</b> throw &nbsp;<b>3</b> brace &nbsp;<b>4</b> flare &nbsp;<b>5</b> eat &nbsp;<b>.</b> wait &nbsp;<b>E</b> interact &nbsp;<b>N</b> new seed</div>
+    <div>Credits: original ASCII art &amp; code by ilham-akbar &mdash; no external assets.</div>
+  </footer>
+  <div id="end"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
